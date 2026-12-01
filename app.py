@@ -210,6 +210,26 @@ with st.sidebar:
         default=["Unpaid / Low-Stipend (< ₹30k)", "Frontend-Only Roles"],
     )
     st.divider()
+
+    with st.expander("➕ Add Custom Job to SQLite"):
+        with st.form("add_job_form", clear_on_submit=True):
+            new_title = st.text_input("Role Title", placeholder="e.g. AI Infra Intern")
+            new_company = st.text_input("Company", placeholder="e.g. Sarvam AI")
+            new_location = st.text_input("Location", value="Bengaluru")
+            new_remote = st.checkbox("Remote Available", value=True)
+            new_stipend = st.number_input("Monthly Stipend (₹)", min_value=0, max_value=200000, value=60000, step=5000)
+            new_category = st.selectbox("Category", ["Backend & AI", "Full-Stack", "Data & SQL", "Frontend-Only", "QA & Support", "Marketing"])
+            new_desc = st.text_area("Role Description", placeholder="Skills, tech stack, and ownership details...")
+            submitted = st.form_submit_button("Insert into SQLite & Re-Rank")
+            if submitted and new_title and new_company and new_desc:
+                conn.execute(
+                    "INSERT INTO roles (title, company, location, is_remote, stipend, category, description) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (new_title, new_company, new_location, new_remote, int(new_stipend), new_category, new_desc),
+                )
+                conn.commit()
+                st.success(f"Added {new_title} at {new_company}!")
+                st.rerun()
+
     st.info("100% deterministic local engine. Zero external API keys required.")
 
 tab_search, tab_evals = st.tabs(["🔍 Live Match & Explain Engine", "🧪 Automated Eval Suite"])
@@ -251,3 +271,5 @@ with tab_evals:
         pass_rate = (df_evals["Status"] == "✅ PASS").mean() * 100
         st.metric("Overall Eval Pass Rate", f"{pass_rate:.0f}%")
         st.dataframe(df_evals, use_container_width=True, hide_index=True)
+
+               
